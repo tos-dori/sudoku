@@ -289,6 +289,12 @@
             <div class="pause-sub">시간 버튼을 다시 눌러 계속</div>
           </button>
         </div>
+        <div class="pause-layer hidden" id="startLayer">
+          <div class="surface-btn pause-card" id="startCard" style="cursor:default;">
+            <div class="pause-title" id="startLevel">Lv. 1</div>
+            <div class="pause-sub" style="font-size:16px;font-weight:800;color:#5d7fb4;margin-top:10px;">Start!</div>
+          </div>
+        </div>
       </div>
 
       <div class="pad">
@@ -346,7 +352,7 @@
     const D = [1,2,3,4,5,6,7,8,9];
     const LVS = [1,2,3,4,5,6,7,8,9];
     const HP = 5;
-    const INIT_LV = 7;
+    const INIT_LV = 1;
     const BEST_KEY = "sudoku-share-best-v1";
 
     const SOL = [
@@ -372,6 +378,8 @@
       noteKnob: document.getElementById("noteKnob"),
       pauseLayer: document.getElementById("pauseLayer"),
       resumeBtn: document.getElementById("resumeBtn"),
+      startLayer: document.getElementById("startLayer"),
+      startLevel: document.getElementById("startLevel"),
       levelModal: document.getElementById("levelModal"),
       levelClose: document.getElementById("levelClose"),
       levelGrid: document.getElementById("levelGrid"),
@@ -398,9 +406,10 @@
       hp: HP,
       note: false,
       paused: false,
+      starting: false,
       fail: false,
       succ: false,
-      levelOpen: false,
+      levelOpen: true,
       t: 0,
       timer: null,
       wrongFlash: null,
@@ -689,6 +698,8 @@
 
       el.boardWrap.classList.toggle("done", solved(state.g, state.cur.a));
       el.pauseLayer.classList.toggle("hidden", !paused);
+      el.startLayer.classList.toggle("hidden", !state.starting);
+      el.startLevel.textContent = `Lv. ${state.lv}`;
     }
 
     function renderModals(){
@@ -724,7 +735,7 @@
     }
 
     function isLocked(){
-      return state.fail || state.succ || state.levelOpen || state.paused || solved(state.g, state.cur.a);
+      return state.fail || state.succ || state.levelOpen || state.paused || state.starting || solved(state.g, state.cur.a);
     }
 
     function resetGame(){
@@ -736,11 +747,13 @@
       state.paused = false;
       state.fail = false;
       state.succ = false;
+      state.starting = false;
       state.wrongFlash = null;
       state.rightFlash = null;
       state.pulse = null;
       state.t = 0;
       render();
+      showStartIntro();
     }
 
     function loadPuzzle(nx){
@@ -755,17 +768,29 @@
       state.paused = false;
       state.fail = false;
       state.succ = false;
+      state.starting = false;
       state.levelOpen = false;
       state.wrongFlash = null;
       state.rightFlash = null;
       state.pulse = null;
       state.t = 0;
       render();
+      showStartIntro();
     }
 
     function nextPuzzle(lv = state.lv){
       loadPuzzle(mkPz(seedNow(), lv));
     }
+
+    function showStartIntro(){
+      state.starting = true;
+      render();
+      setTimeout(() => {
+        state.starting = false;
+        render();
+      }, 900);
+    }
+
 
     function updateBestIfNeeded(){
       const prev = state.best[state.lv];
@@ -841,7 +866,7 @@
     function startTimer(){
       if(state.timer) clearInterval(state.timer);
       state.timer = setInterval(() => {
-        if(state.fail || state.succ || state.paused) return;
+        if(state.fail || state.succ || state.paused || state.starting) return;
         if(solved(state.g, state.cur.a)) return;
         state.t += 1;
         renderTop();
@@ -857,7 +882,7 @@
       render();
     });
     el.timeBtn.addEventListener("click", () => {
-      if(state.fail || state.succ || state.levelOpen || solved(state.g, state.cur.a)) return;
+      if(state.fail || state.succ || state.levelOpen || state.starting || solved(state.g, state.cur.a)) return;
       state.paused = !state.paused;
       render();
     });
@@ -885,6 +910,7 @@
     state.g = cg(init.s);
     state.ns = en();
     render();
+    showStartIntro();
     startTimer();
   </script>
 </body>
